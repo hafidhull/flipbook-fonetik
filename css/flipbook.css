@@ -1,0 +1,221 @@
+/* ==========================================================================
+   BOOK STAGE & CONTAINER
+   ========================================================================== */
+.book-stage {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  perspective: 2500px;
+  padding: 10px;
+  height: 100%;
+}
+
+.book-wrapper {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: transform 0.3s ease; /* For Zoom */
+}
+
+.book {
+  position: relative;
+  width: 100%;
+  max-width: 1000px;
+  aspect-ratio: 3 / 4;
+  max-height: calc(100vh - 140px); /* Account for topbar/bottombar */
+  border-radius: var(--radius-xl);
+  box-shadow: 
+    var(--shadow-lg),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.4);
+  overflow: hidden;
+  background: #fff;
+}
+
+@media (min-width: 768px) and (orientation: landscape) {
+  .book {
+    max-height: calc(100vh - 120px);
+    max-width: 70vh;
+  }
+}
+
+/* ==========================================================================
+   PAGE LAYERS
+   ========================================================================== */
+.page {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  border-radius: var(--radius-xl);
+  background: #fff; /* Fallback */
+}
+
+.page img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover; /* Important to fill aspect ratio */
+  display: block;
+  pointer-events: none; /* Prevent drag */
+}
+
+.page-current { z-index: 2; }
+.page-next { z-index: 1; }
+
+/* Flip forward layer */
+.page-flip {
+  z-index: 10;
+  transform-origin: left center;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+
+/* Flip backward layer */
+.page-back {
+  z-index: 10;
+  transform-origin: right center;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+  transform: rotateY(180deg);
+}
+
+.page-flip.flipped { transform: rotateY(-180deg); }
+.page-back.flipped { transform: rotateY(0deg); }
+
+.animating {
+  transition: transform 600ms cubic-bezier(0.22, 0.9, 0.36, 1);
+}
+
+/* Shadows during flip */
+.flip-shadow {
+  position: absolute;
+  inset: 0;
+  z-index: 11;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 200ms ease;
+}
+
+.flip-shadow.show { opacity: 1; }
+.flip-shadow-forward { background: linear-gradient(to right, rgba(0,0,0,0.15) 0%, transparent 60%); }
+.flip-shadow-backward { background: linear-gradient(to left, rgba(0,0,0,0.15) 0%, transparent 60%); }
+
+
+/* ==========================================================================
+   AUDIO BUTTON OVERLAYS
+   ========================================================================== */
+.audio-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  pointer-events: none;
+}
+
+.audio-btn {
+  position: absolute;
+  pointer-events: all;
+  cursor: pointer;
+  border: 2px solid rgba(124, 58, 237, 0);
+  border-radius: var(--radius-md);
+  background: rgba(124, 58, 237, 0);
+  transition: all 0.2s ease;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  outline: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* Pulse ring */
+.audio-btn::after {
+  content: "";
+  position: absolute;
+  inset: -4px;
+  border-radius: inherit;
+  border: 2px solid rgba(124, 58, 237, 0.4);
+  animation: audioPulse 2.5s ease-in-out infinite;
+  pointer-events: none;
+}
+
+.audio-btn:hover {
+  background: rgba(124, 58, 237, 0.15);
+  border-color: rgba(124, 58, 237, 0.4);
+  transform: scale(1.05);
+  box-shadow: 0 0 15px rgba(124, 58, 237, 0.2);
+}
+
+.audio-btn:active {
+  transform: scale(0.95);
+  background: rgba(124, 58, 237, 0.3);
+}
+
+/* Playing State */
+.audio-btn.playing {
+  background: rgba(124, 58, 237, 0.25);
+  border-color: rgba(124, 58, 237, 0.6);
+  box-shadow: 0 0 24px rgba(124, 58, 237, 0.4);
+  animation: playBounce 600ms ease infinite;
+}
+
+.audio-btn.playing::after {
+  animation: none;
+  opacity: 0;
+}
+
+/* Equalizer inside playing button */
+.equalizer {
+  display: none; /* hidden by default */
+  align-items: flex-end;
+  justify-content: center;
+  gap: 3px;
+  height: 50%;
+  width: 50%;
+  pointer-events: none;
+}
+
+.audio-btn.playing .equalizer {
+  display: flex;
+}
+
+.eq-bar {
+  width: 4px;
+  background-color: var(--color-primary-dark);
+  border-radius: 2px;
+  animation: equalize 0.8s infinite ease-in-out;
+}
+
+.eq-bar:nth-child(1) { animation-delay: 0.1s; }
+.eq-bar:nth-child(2) { animation-delay: 0.3s; }
+.eq-bar:nth-child(3) { animation-delay: 0.5s; }
+
+
+/* Ripple effect on click */
+.ripple {
+  position: absolute;
+  border-radius: 50%;
+  background: rgba(124, 58, 237, 0.4);
+  transform: scale(0);
+  animation: rippleAnim 500ms ease-out forwards;
+  pointer-events: none;
+}
+
+/* ==========================================================================
+   ZOOM CONTROLS
+   ========================================================================== */
+.zoom-controls {
+  position: absolute;
+  right: 16px;
+  bottom: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  z-index: 50;
+  background: var(--color-surface-light);
+  padding: 6px;
+  border-radius: 20px;
+  box-shadow: var(--shadow-sm);
+  backdrop-filter: blur(8px);
+}
